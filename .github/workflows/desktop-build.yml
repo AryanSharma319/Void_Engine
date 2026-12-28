@@ -46,6 +46,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf fakeroot dpkg
 
+      - name: Configure MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Install Windows build dependencies
         if: runner.os == 'Windows'
         run: choco install cmake ninja -y
@@ -53,6 +57,7 @@ jobs:
       - name: Build llama.cpp CPU runtime
         shell: bash
         run: |
+          rm -rf runtime/llama.cpp
           git clone --depth 1 https://github.com/ggml-org/llama.cpp.git runtime/llama.cpp
           cmake -S runtime/llama.cpp -B runtime/llama.cpp/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_CUDA=OFF -DGGML_VULKAN=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
           cmake --build runtime/llama.cpp/build --target llama-server --parallel 2
@@ -67,7 +72,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: app
-        run: npm ci
+        run: npm install
 
       - name: Build installers
         working-directory: app
