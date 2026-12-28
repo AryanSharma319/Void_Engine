@@ -1,0 +1,147 @@
+name: Void Engine desktop builds
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }} installer
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            os: windows-latest
+            bundles: nsis
+          - platform: linux-x64
+            os: ubuntu-22.04
+            bundles: deb,appimage
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository and llama.cpp submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev \
+            librsvg2-dev cmake ninja-build patchelf libfuse2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build CPU llama.cpp runtime
+        shell: bash
+        run: |
+          cmake -S runtime/llama.cpp -B runtime/llama.cpp/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGGML_NATIVE=OFF \
+            -DGGML_CUDA=OFF \
+            -DGGML_VULKAN=OFF \
+            -DLLAMA_CURL=OFF \
+            -DLLAMA_BUILD_TESTS=OFF \
+            -DLLAMA_BUILD_EXAMPLES=OFF
+          cmake --build runtime/llama.cpp/build --target llama-server --parallel 2
+
+      - name: Build backend sidecar (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./backend pyinstaller
+          pyinstaller --noconfirm --clean --onefile --name void-backend \
+            --paths backend/src \
+            --collect-all uvicorn \
+            --collect-all gguf \
+            --collect-all pynvml \
+            --collect-submodules backend \
+            --hidden-import cpuinfo \
+            --hidden-import main \
+            backend/void_backend.py
+          target="$(rustc -vV | sed -n 's/^host: //p')"
+          mkdir -p app/src-tauri/binaries app/src-tauri/resources/runtime
+          cp backend/dist/void-backend "app/src-tauri/binaries/void-backend-$target"
+          cp runtime/llama.cpp/build/bin/llama-server app/src-tauri/resources/runtime/llama-server
+          chmod +x "app/src-tauri/binaries/void-backend-$target" app/src-tauri/resources/runtime/llama-server
+
+      - name: Build backend sidecar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./backend pyinstaller
+          pyinstaller --noconfirm --clean --onefile --name void-backend --paths backend/src --collect-all uvicorn --collect-all gguf --collect-all pynvml --collect-submodules backend --hidden-import cpuinfo --hidden-import main backend/void_backend.py
+          $target = (rustc -vV | Select-String '^host:').ToString().Split(' ')[1]
+          New-Item -ItemType Directory -Force app/src-tauri/binaries | Out-Null
+          New-Item -ItemType Directory -Force app/src-tauri/resources/runtime | Out-Null
+          Copy-Item backend/dist/void-backend.exe "app/src-tauri/binaries/void-backend-$target.exe"
+          Copy-Item runtime/llama.cpp/build/bin/llama-server.exe app/src-tauri/resources/runtime/llama-server.exe
+
+      - name: Install frontend dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Build Tauri installer
+        working-directory: app
+        run: npx --yes @tauri-apps/cli@^2 build --bundles ${{ matrix.bundles }}
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: void-engine-${{ matrix.platform }}
+          path: |
+            app/src-tauri/target/release/bundle/**/*.exe
+            app/src-tauri/target/release/bundle/**/*.msi
+            app/src-tauri/target/release/bundle/**/*.deb
+            app/src-tauri/target/release/bundle/**/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: |
+          find . -maxdepth 2 -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release-assets/*

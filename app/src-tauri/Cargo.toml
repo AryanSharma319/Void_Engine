@@ -1,0 +1,13 @@
+[package]
+name = "void-engine"
+version = "0.1.0"
+description = "Local-first AI model discovery, management and inference"
+authors = ["Void Engine contributors"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2" }
+
+[dependencies]
+tauri = { version = "2" }
+tauri-plugin-shell = "2"
