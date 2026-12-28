@@ -108,7 +108,7 @@ for route in (hardware_router, models_router, runtime_router, chat_router,
 # Only the local Tauri development/production origins are allowed by default.
 allowed_origins = [item.strip() for item in os.getenv(
     "VOID_CORS_ORIGINS",
-    "http://localhost:1420,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
+    "http://localhost:1420,http://127.0.0.1:5173,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
 ).split(",") if item.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=allowed_origins,
                    allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
