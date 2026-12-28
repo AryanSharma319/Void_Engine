@@ -1,0 +1,9 @@
+export type Hardware = {system?:any;cpu?:any;memory?:any;gpu?:any;storage?:any;acceleration?:any;issues?:any[]};
+export type ModelFile = {filename:string;size_bytes:number|null;sha256:string|null;download_url:string;quantization:string|null;format:string};
+export type Model = {id:string;name:string;publisher:string;description?:string|null;architecture?:string|null;parameter_count?:number|null;parameter_count_label?:string|null;context_length?:number|null;format:string;quantization?:string|null;total_download_size_bytes?:number|null;files:ModelFile[];downloads:number;likes:number;license?:string|null;tags:string[];source_url:string;last_modified?:string|null;revision?:string|null;metadata_warnings:string[]};
+export type InstalledModel = {id:string;name:string;publisher:string;path:string;filename:string;size_bytes:number;architecture?:string|null;quantization?:string|null;context_length?:number|null;license?:string|null;added_at?:string};
+export type Runtime = {status?:string;healthy?:boolean;active_model_id?:string|null;model_path?:string|null;pid?:number|null;port?:number|null;host?:string|null;error?:string|null;[key:string]:any};
+export type Conversation = {id:number;title:string;created_at?:string;updated_at?:string};
+export type Message = {id?:number;role:string;content:string;created_at?:string};
+export type Settings = {active_model_id?:string|null;context_size?:number;threads?:number;gpu_layers?:number;temperature?:number;top_p?:number;max_tokens?:number;system_prompt?:string};
+export type DownloadJob = {id?:string;job_id?:string;status:string;downloaded_bytes:number;total_bytes:number|null;error?:string|null;model_id?:string;path?:string;target?:string};

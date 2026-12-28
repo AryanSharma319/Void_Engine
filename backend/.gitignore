@@ -1,0 +1,27 @@
+# Python environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+
+# Local data and secrets
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+
+# Runtime/model artifacts
+data/
+models/
+logs/
+*.gguf
+*.part
+
+# Build outputs
+build/
+dist/
+*.spec
