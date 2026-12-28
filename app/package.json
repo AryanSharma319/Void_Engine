@@ -63,7 +63,8 @@
         "AppImage"
       ],
       "category": "Development",
-      "icon": "public/void-icon.png"
+      "icon": "public/void-icon.png",
+      "maintainer": "Void Engine Contributors <void-engine@users.noreply.github.com>"
     },
     "win": {
       "target": [
@@ -76,5 +77,11 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     }
+  },
+  "description": "A local AI desktop platform",
+  "homepage": "https://github.com/AryanSharma319/Void_Engine",
+  "author": {
+    "name": "Void Engine Contributors",
+    "email": "void-engine@users.noreply.github.com"
   }
 }
