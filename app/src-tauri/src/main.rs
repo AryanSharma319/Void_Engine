@@ -18,7 +18,7 @@ fn main() {
             // Release builds automatically start the bundled backend sidecar.
             #[cfg(not(debug_assertions))]
             {
-                let data_dir = app.path().app_data_dir()?;
+                let data_dir = app.path().app_local_data_dir()?;
                 std::fs::create_dir_all(data_dir.join("models"))?;
                 std::fs::create_dir_all(data_dir.join("logs"))?;
                 let resource_dir = app.path().resource_dir()?;
