@@ -27,7 +27,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "deb", "appimage"],
+    "targets": [
+      "nsis",
+      "deb",
+      "appimage"
+    ],
     "category": "Utility",
     "shortDescription": "Discover, install and run AI models locally",
     "longDescription": "Void Engine is a local-first desktop application for discovering, installing, configuring and running pretrained AI models on your own hardware.",
@@ -37,7 +41,14 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
-    "externalBin": ["binaries/void-backend"],
-    "resources": ["resources/runtime/"]
+    "externalBin": [
+      "binaries/void-backend"
+    ],
+    "resources": [
+      "resources/runtime/"
+    ],
+    "windows": {
+      "bundleVCRuntime": true
+    }
   }
 }
