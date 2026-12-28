@@ -31,3 +31,12 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Tauri build outputs and generated application icons
+/app/src-tauri/target/
+/app/src-tauri/gen/
+/app/src-tauri/icons/
+/app/src-tauri/binaries/*
+!/app/src-tauri/binaries/.gitkeep
+/app/src-tauri/resources/runtime/*
+!/app/src-tauri/resources/runtime/.gitkeep

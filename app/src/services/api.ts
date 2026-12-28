@@ -1,7 +1,30 @@
 import type {Hardware,Model,InstalledModel,Runtime,Settings,Conversation,Message,DownloadJob} from '../types';
 const BASE_KEY='void.apiBase';
 let token:string|undefined;
-async function getToken():Promise<string>{if(token)return token;const s=await fetch(`${getBase()}/session`);if(!s.ok)throw new Error(`Cannot obtain local session (${s.status})`);token=(await s.json()).token as string;return token;}
+async function getToken():Promise<string>{
+  if(token)return token;
+  let lastError:unknown;
+  // Tauri starts the backend sidecar just before the webview loads. Retry briefly
+  // so the first screen does not fail simply because Uvicorn is still binding.
+  for(let attempt=0;attempt<40;attempt++){
+    try{
+      const response=await fetch(`${getBase()}/session`,{cache:'no-store'});
+      if(response.ok){
+        const payload=await response.json();
+        if(typeof payload.token==='string' && payload.token){
+          token=payload.token;
+          return token;
+        }
+      }
+      lastError=new Error(`Backend session endpoint returned ${response.status}`);
+    }catch(error){
+      lastError=error;
+    }
+    await new Promise<void>(resolve=>window.setTimeout(resolve,500));
+  }
+  const detail=lastError instanceof Error?lastError.message:'connection timeout';
+  throw new Error(`Void backend did not become ready: ${detail}`);
+}
 export const getBase=()=>localStorage.getItem(BASE_KEY)||'http://127.0.0.1:8000';
 export const setBase=(v:string)=>{token=undefined;localStorage.setItem(BASE_KEY,v.replace(/\/$/,''));};
 async function request<T>(path:string,init:RequestInit={}):Promise<T>{

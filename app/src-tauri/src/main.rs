@@ -1,9 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{
-    path::PathBuf,
-    sync::Mutex,
-};
+use std::sync::Mutex;
 
 use tauri::{Manager, RunEvent};
 use tauri_plugin_shell::{
@@ -13,13 +10,6 @@ use tauri_plugin_shell::{
 
 struct BackendProcess(Mutex<Option<CommandChild>>);
 
-fn app_data_directory(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let directory = app.path().app_data_dir()?;
-    std::fs::create_dir_all(directory.join("models"))?;
-    std::fs::create_dir_all(directory.join("logs"))?;
-    Ok(directory)
-}
-
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
@@ -28,7 +18,9 @@ fn main() {
             // Release builds automatically start the bundled backend sidecar.
             #[cfg(not(debug_assertions))]
             {
-                let data_dir = app_data_directory(app)?;
+                let data_dir = app.path().app_data_dir()?;
+                std::fs::create_dir_all(data_dir.join("models"))?;
+                std::fs::create_dir_all(data_dir.join("logs"))?;
                 let resource_dir = app.path().resource_dir()?;
                 let runtime_name = if cfg!(windows) {
                     "llama-server.exe"

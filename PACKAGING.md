@@ -44,17 +44,19 @@ cmake --build runtime/llama.cpp/build --target llama-server --parallel 2
 
 cd backend
 python -m pip install . pyinstaller
-pyinstaller --noconfirm --clean --onefile --name void-backend --paths src --collect-all uvicorn --collect-all gguf --collect-all pynvml --collect-submodules backend --hidden-import cpuinfo --hidden-import main void_backend.py
+pyinstaller --noconfirm --clean --onefile --name void-backend --paths . --paths src --collect-all uvicorn --collect-all gguf --collect-all pynvml --collect-submodules backend --hidden-import cpuinfo --hidden-import main --distpath dist --workpath build/pyinstaller --specpath build/pyinstaller void_backend.py
 cd ..
 
 TARGET="$(rustc -vV | sed -n 's/^host: //p')"
 mkdir -p app/src-tauri/binaries app/src-tauri/resources/runtime
 cp backend/dist/void-backend "app/src-tauri/binaries/void-backend-$TARGET"
-cp runtime/llama.cpp/build/bin/llama-server app/src-tauri/resources/runtime/llama-server
+cp -a runtime/llama.cpp/build/bin/. app/src-tauri/resources/runtime/
+chmod +x "app/src-tauri/binaries/void-backend-$TARGET" app/src-tauri/resources/runtime/llama-server
 chmod +x "app/src-tauri/binaries/void-backend-$TARGET" app/src-tauri/resources/runtime/llama-server
 
 cd app
 npm ci
+npx --yes @tauri-apps/cli@^2 icon public/void-icon.png --output src-tauri/icons
 npm run desktop:build -- --bundles deb,appimage
 ```
 
@@ -78,10 +80,11 @@ $target = (rustc -vV | Select-String '^host:').ToString().Split(' ')[1]
 New-Item -ItemType Directory -Force app/src-tauri/binaries | Out-Null
 New-Item -ItemType Directory -Force app/src-tauri/resources/runtime | Out-Null
 Copy-Item backend/dist/void-backend.exe "app/src-tauri/binaries/void-backend-$target.exe"
-Copy-Item runtime/llama.cpp/build/bin/llama-server.exe app/src-tauri/resources/runtime/llama-server.exe
+Copy-Item runtime/llama.cpp/build/bin/* app/src-tauri/resources/runtime/ -Recurse
 
 Push-Location app
 npm ci
+npx --yes @tauri-apps/cli@^2 icon public/void-icon.png --output src-tauri/icons
 npm run desktop:build -- --bundles nsis
 Pop-Location
 ```
