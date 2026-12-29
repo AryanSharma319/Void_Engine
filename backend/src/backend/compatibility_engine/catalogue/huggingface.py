@@ -240,6 +240,7 @@ class HuggingFaceCatalogue:
         gguf_files = [
             item for item in siblings
             if str(item.get("rfilename", "")).lower().endswith(".gguf")
+            and "mmproj" not in Path(str(item.get("rfilename", ""))).name.lower()
         ]
         if not gguf_files:
             return None
